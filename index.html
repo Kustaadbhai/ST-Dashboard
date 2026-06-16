@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — Enhanced</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="card topbar">
+  <h1>Analytics</h1>
+  <div class="crumbs">🏠 <span>›</span> <b>Analytics</b></div>
+</div>
+
+<!-- FILTERS -->
+<div class="card filters">
+  <div class="label-grp"><label>Agent</label><select class="field"><option>All agents</option><option>SimpleTalk Inbound</option><option>Website Demo Call</option><option>SimpleTalk PAYGO</option></select></div>
+  <div class="label-grp"><label>Call Type</label><select class="field"><option>All types</option><option>Inbound</option><option>Outbound</option></select></div>
+  <div class="label-grp"><label>From</label><input class="field" type="date" value="2026-05-17"></div>
+  <div class="label-grp"><label>To</label><input class="field" type="date" value="2026-06-16"></div>
+  <div class="label-grp"><label>Group by</label><select class="field"><option>Number</option><option>Agent</option></select></div>
+  <button class="btn btn-primary" onclick="toast('Filters applied')">Apply</button>
+</div>
+
+<!-- KPI GRID -->
+<div class="kpi-grid" id="kpiGrid"></div>
+
+<!-- ROW: Funnel + Outcome donut -->
+<div class="grid-2">
+  <div class="card panel">
+    <div class="chart-head">
+      <div>
+        <div class="panel-title">Call Journey</div>
+        <div class="panel-sub">Where every call ends up — click any stage to inspect</div>
+      </div>
+    </div>
+    <div class="funnel" id="funnel"></div>
+    <div class="insight good">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>
+      <span><b>1 in 3</b> calls get answered, and <b>7.3%</b> of all calls become a booked appointment. The biggest leak is No Answer — chasing those back could roughly double your bookings.</span>
+    </div>
+  </div>
+
+  <div class="card panel">
+    <div class="chart-head">
+      <div>
+        <div class="panel-title">Outcome Mix</div>
+        <div class="panel-sub">Every call sorted into one bucket</div>
+      </div>
+    </div>
+    <div class="donut-wrap">
+      <div class="donut-box"><canvas id="donut"></canvas>
+        <div class="donut-center"><div><div class="big">1,377</div><div class="lbl">total calls</div></div></div>
+      </div>
+      <div class="legend" id="donutLegend"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ROW: Trend over time (combined) -->
+<div class="card panel">
+  <div class="chart-head">
+    <div>
+      <div class="panel-title">Volume & Bookings Over Time</div>
+      <div class="panel-sub">Answered vs not-connected each day, with appointments overlaid — click a point to see that day's calls</div>
+    </div>
+    <div class="seg" id="trendSeg">
+      <button class="on" data-g="day">Day</button>
+      <button data-g="week">Week</button>
+    </div>
+  </div>
+  <div class="chart-wrap tall"><canvas id="trend"></canvas></div>
+</div>
+
+<!-- ROW: drop-off + appointments -->
+<div class="grid-2">
+  <div class="card panel">
+    <div class="chart-head">
+      <div>
+        <div class="panel-title">When Callers Hang Up</div>
+        <div class="panel-sub">How long answered calls last before drop-off — short calls = weak openings</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="dropoff"></canvas></div>
+    <div class="insight warn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      <span><b>112 callers</b> hang up within 30 seconds. That's 25% of answered calls lost to a slow start — tighten the first 10 seconds of the script.</span>
+    </div>
+  </div>
+
+  <div class="card panel">
+    <div class="chart-head">
+      <div>
+        <div class="panel-title">Appointments Booked</div>
+        <div class="panel-sub">Daily bookings — click a point to view those appointment calls</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="appts"></canvas></div>
+    <div class="insight">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
+      <span>Best day was <b>May 26</b> with 3 bookings. Bookings dip every weekend — consider shifting effort to weekdays.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ROW: agent leaderboard + talk time -->
+<div class="grid-2">
+  <div class="card panel">
+    <div class="chart-head">
+      <div>
+        <div class="panel-title">Booking Rate by Agent</div>
+        <div class="panel-sub">Share of calls that turned into an appointment</div>
+      </div>
+    </div>
+    <div class="hbar-list" id="agentRate"></div>
+  </div>
+
+  <div class="card panel">
+    <div class="chart-head">
+      <div>
+        <div class="panel-title">Talk Time per Booking</div>
+        <div class="panel-sub">Average minutes spent to land one appointment</div>
+      </div>
+    </div>
+    <div class="hbar-list" id="agentTime"></div>
+    <div class="insight">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span><b>SimpleTalk Inbound</b> books in just 1.7 min — 4× faster than the slowest agent. Worth studying what they say.</span>
+    </div>
+  </div>
+</div>
+
+<!-- COMPARISON -->
+<div class="card panel" style="margin-bottom:0">
+  <div class="chart-head" style="margin-bottom:18px">
+    <div>
+      <div class="panel-title">Compare Time Periods</div>
+      <div class="panel-sub">Save a date range, save another, then see them side by side to spot what's improving</div>
+    </div>
+  </div>
+  <div class="cmp-toolbar" id="savedChips">
+    <button class="btn btn-ghost" onclick="openSaveModal()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+      Save current range
+    </button>
+  </div>
+  <div id="cmpArea"></div>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-bg" id="saveModal">
+  <div class="modal">
+    <h3>Save this range</h3>
+    <p>Name it so you can compare against other periods later.</p>
+    <div class="label-grp" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px">
+      <label style="font-size:11px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px">Name</label>
+      <input class="field" id="rangeName" placeholder="e.g. First half of April">
+    </div>
+    <div style="display:flex;gap:12px">
+      <div class="label-grp" style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <label style="font-size:11px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px">From</label>
+        <input class="field" type="date" id="rangeFrom" value="2026-04-01">
+      </div>
+      <div class="label-grp" style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <label style="font-size:11px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px">To</label>
+        <input class="field" type="date" id="rangeTo" value="2026-04-15">
+      </div>
+    </div>
+    <div class="pill-row">
+      <span class="pill" onclick="quickRange('2026-04-01','2026-04-15','First half of April')">1–15 Apr</span>
+      <span class="pill" onclick="quickRange('2026-04-16','2026-04-30','Second half of April')">16–30 Apr</span>
+      <span class="pill" onclick="quickRange('2026-05-01','2026-05-31','May')">All of May</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-soft" onclick="closeSaveModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRange()">Save range</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRILLDOWN DRAWER -->
+<div class="drawer-bg" id="drawerBg" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div><h3 id="drawerTitle">Call logs</h3><div class="sub" id="drawerSub">—</div></div>
+    <button class="drawer-close" onclick="closeDrawer()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+</body>
+</html>
